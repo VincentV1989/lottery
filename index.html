@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>摸彩查詢</title>
+<script>var API_URL = "";</script>
+<script src="config.js"></script>
+<style>
+  :root{--red:#0E2A78;--red2:#081A52;--gold:#E3B341;--gold2:#F6D77A;--cream:#F5F2EA;--ink:#1B1F33;--mute:#6B6F80;--line:#E3DCC8;--ok:#0E2A78;--okbg:#FFF6DC}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--cream);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%}
+  header{background:#081A52;color:#fff;text-align:center}
+  header img{display:block;width:100%;max-width:960px;margin:0 auto;aspect-ratio:1280/300;object-fit:cover}
+  header .bar{background:linear-gradient(180deg,#0E2A78,#081A52);border-top:2px solid var(--gold);padding:14px 18px 34px}
+  header h1{margin:0;font-size:24px;letter-spacing:4px;color:var(--gold2)}
+  header p{margin:6px 0 0;opacity:.9;font-size:15px}
+  .wrap{max-width:560px;margin:-20px auto 40px;padding:0 14px}
+  .card{background:#fff;border-radius:16px;box-shadow:0 2px 10px rgba(80,40,0,.08);padding:18px;margin-bottom:14px}
+  label{display:block;font-weight:700;margin-bottom:8px;font-size:16px}
+  input{width:100%;font-size:22px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;font-family:inherit;background:#fff;color:var(--ink)}
+  input:focus{outline:none;border-color:var(--gold)}
+  button{font-family:inherit;cursor:pointer;border:0;border-radius:12px;font-weight:700}
+  .btn{width:100%;font-size:20px;padding:14px;background:var(--red);color:#fff;margin-top:12px}
+  .btn:active{background:var(--red2)}
+  .btn[disabled]{opacity:.5}
+  .ghost{background:transparent;color:var(--red);font-size:16px;padding:10px;width:100%;margin-top:4px}
+  .mute{color:var(--mute);font-size:14px}
+  .err{color:var(--red);font-weight:700;margin-top:10px}
+  .res{border-radius:16px;padding:20px;text-align:center;margin-bottom:14px}
+  .res.win{background:var(--okbg);border:3px solid var(--gold);box-shadow:0 0 0 4px #fff inset}
+  .res.win h2{color:var(--ok)}
+  .res.no{background:#fff;border:2px dashed var(--line)}
+  .res h2{margin:0 0 6px;font-size:26px}
+  .res .big{font-size:40px;font-weight:800;letter-spacing:2px;margin:6px 0}
+  .res .meta{font-size:18px;margin:4px 0}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:18px;font-weight:700;line-height:1.2}
+  .chip small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+  .bh{font-weight:800;color:var(--red);margin:14px 0 8px;font-size:16px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:16px;max-width:92%;box-shadow:0 4px 16px rgba(0,0,0,.25);display:none;z-index:9}
+  .row{display:flex;gap:10px}.row>div{flex:1}
+  .add{display:flex;gap:8px}.add input{flex:1;min-width:0}
+  .add button{background:var(--gold);color:var(--ink);font-size:20px;padding:0 18px;white-space:nowrap}
+  .pend .chip{display:inline-flex;align-items:center;gap:6px}
+  .pend .chip button{background:none;color:var(--mute);font-size:18px;padding:0 2px}
+  table{width:100%;border-collapse:collapse;font-size:16px}
+  td{padding:8px 4px;border-bottom:1px solid var(--line)}
+  td.n{font-weight:800;font-size:18px}
+  td button{background:#fff;border:1px solid var(--line);color:var(--red);padding:6px 10px;font-size:14px}
+  #qr{display:flex;justify-content:center;margin:10px 0}
+  .url{word-break:break-all;font-size:13px;text-align:center}
+  .hide{display:none}
+</style>
+</head>
+<body>
+
+<header><img src="banner.webp" alt="高雄市慈善團體聯合總會 2026 聯合感恩餐會"><div class="bar"><h1 id="ttl">摸彩查詢</h1><p id="sub">輸入摸彩券上的號碼，馬上查是否中獎</p></div></header>
+
+<div class="wrap">
+  <div class="card hide" id="cfg"><b>尚未設定後端網址</b><p class="mute">請用文字編輯器打開這個檔案，把最上面的 API_URL 換成 Apps Script 的部署網址。</p></div>
+
+  <!-- ===== 來賓查詢 ===== -->
+  <div id="guest" class="hide">
+    <div class="card">
+      <label for="q">摸彩號碼</label>
+      <input id="q" type="text" inputmode="numeric" autocomplete="off" placeholder="例如 0123" enterkeyhint="search">
+      <button class="btn" id="go">查詢</button>
+      <div class="err" id="gerr"></div>
+    </div>
+    <div id="out"></div>
+    <div class="card">
+      <div class="mute" id="gstat">讀取中…</div>
+      <button class="ghost" id="tog">查看全部得獎號碼 ▾</button>
+      <div id="all" class="hide"></div>
+    </div>
+  </div>
+
+  <!-- ===== 工作人員登錄 ===== -->
+  <div id="admin" class="hide">
+    <div class="card" id="login">
+      <label for="pin">管理密碼</label>
+      <input id="pin" type="password" inputmode="numeric">
+      <button class="btn" id="lg">進入</button>
+      <div class="err" id="lerr"></div>
+    </div>
+    <div id="main" class="hide">
+      <div class="card">
+        <div class="row">
+          <div><label for="batch">梯次</label><input id="batch" type="text" inputmode="numeric"></div>
+          <div style="flex:2"><label for="prize">獎項（可空白）</label><input id="prize" type="text" placeholder="例：家樂福禮券"></div>
+        </div>
+        <label for="no" style="margin-top:14px">得獎號碼（一個一個加，或一次貼上多個）</label>
+        <div class="add"><input id="no" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="enter"><button id="addb">加入</button></div>
+        <div class="chips pend" id="pend" style="margin-top:12px"></div>
+        <button class="btn" id="send" disabled>送出並公布</button>
+        <div class="err" id="merr"></div>
+      </div>
+      <div class="card">
+        <div class="mute" id="astat"></div>
+        <div class="bh">最近登錄（打錯可刪除）</div>
+        <table id="rec"></table>
+      </div>
+      <div class="card">
+        <div class="bh" style="margin-top:0">來賓查詢 QR Code</div>
+        <div id="qr"></div>
+        <div class="url mute" id="qurl"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var ADMIN = /[?&#]admin\b/.test(location.search + location.hash);
+  var GUEST_URL = location.origin + location.pathname;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function toast(t, ms) {
+    var e = $('toast'); e.textContent = t; e.style.display = 'block';
+    clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = 'none'; }, ms || 3500);
+  }
+  function store(kind, k, v) {
+    try { var s = kind === 'l' ? localStorage : sessionStorage; if (v === undefined) return s.getItem(k); s.setItem(k, v); } catch (e) {}
+    return null;
+  }
+  function half(s) { return String(s).replace(/[\uFF01-\uFF5E]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }); }
+  function key(s) { s = half(s).replace(/\s+/g, '').toUpperCase(); if (/^\d+$/.test(s)) s = s.replace(/^0+(?=\d)/, ''); return s; }
+
+  /* ---- 呼叫後端 ---- */
+  function call(res) {
+    return res.then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) throw new Error(j.error || '發生錯誤');
+      return j.data;
+    }, function () { throw new Error('連線忙碌，請再試一次'); });
+  }
+  function apiGet(params) {
+    var qs = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+    return call(fetch(API_URL + '?' + qs + '&t=' + Date.now()));
+  }
+  function apiPost(body) {
+    return call(fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }));
+  }
+  function setTitle(t, suffix) { if (t) document.title = t + suffix; }
+
+  if (!/^https:\/\//.test(API_URL)) { $('cfg').classList.remove('hide'); return; }
+
+  /* ================= 來賓查詢 ================= */
+  function guest() {
+    $('guest').classList.remove('hide');
+    function stat(d) {
+      $('gstat').textContent = d.total
+        ? '已公布 ' + d.total + ' 個得獎號碼（到第 ' + d.lastBatch + ' 梯次）· 最後更新 ' + d.updated + '。後面梯次公布後可再查一次。'
+        : '還沒有公布得獎號碼，請稍後再查。';
+    }
+    function renderAll(d) {
+      var h = '';
+      d.batches.forEach(function (g) {
+        h += '<div class="bh">第 ' + esc(g.batch) + ' 梯次（' + g.items.length + '）</div><div class="chips">';
+        g.items.forEach(function (x) { h += '<span class="chip">' + esc(x.no) + (x.prize ? '<small>' + esc(x.prize) + '</small>' : '') + '</span>'; });
+        h += '</div>';
+      });
+      $('all').innerHTML = h || '<p class="mute">尚無資料</p>';
+    }
+    function load() {
+      apiGet({ action: 'public' }).then(function (d) { setTitle(d.title, '｜摸彩查詢'); stat(d); renderAll(d); })
+        .catch(function () { $('gstat').textContent = '暫時連不上，請稍後重新整理'; });
+    }
+    function go() {
+      var v = $('q').value.trim(); $('gerr').textContent = '';
+      if (!v) { $('gerr').textContent = '請輸入摸彩號碼'; return; }
+      store('l', 'lotNo', v);
+      $('go').disabled = true; $('go').textContent = '查詢中…';
+      apiGet({ action: 'query', no: v }).then(function (r) {
+        stat(r); var h = '';
+        if (r.hits.length) {
+          r.hits.forEach(function (x) {
+            h += '<div class="res win"><h2>🎉 恭喜中獎！</h2><div class="big">' + esc(x.no) + '</div>' +
+                 '<div class="meta">第 ' + esc(x.batch) + ' 梯次' + (x.prize ? '　獎項：' + esc(x.prize) : '') + '</div>' +
+                 (r.note ? '<p class="meta"><b>' + esc(r.note) + '</b></p>' : '') + '</div>';
+          });
+        } else {
+          h = '<div class="res no"><h2>目前未中獎</h2><div class="big">' + esc(r.input) + '</div><p class="mute">' +
+              (r.total ? '已公布到第 ' + r.lastBatch + ' 梯次，後面還會陸續抽出，請保留摸彩券，之後再查一次。' : '還沒開始公布，請稍後再查。') +
+              '</p></div>';
+        }
+        $('out').innerHTML = h; $('out').scrollIntoView({ behavior: 'smooth' });
+      }).catch(function (e) { $('gerr').textContent = e.message; })
+        .then(function () { $('go').disabled = false; $('go').textContent = '查詢'; });
+    }
+    $('go').onclick = go;
+    $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    $('tog').onclick = function () {
+      var open = $('all').classList.toggle('hide') === false;
+      this.textContent = open ? '收合 ▴' : '查看全部得獎號碼 ▾';
+      if (open) load();
+    };
+    var last = store('l', 'lotNo'); if (last) $('q').value = last;
+    load();
+  }
+
+  /* ================= 工作人員登錄 ================= */
+  function admin() {
+    $('admin').classList.remove('hide');
+    $('sub').textContent = '工作人員專用：抽完立刻輸入，來賓馬上查得到';
+    document.title = '摸彩登錄';
+    var PIN = '', pend = [], qrDone = false;
+
+    function show(st) {
+      $('ttl').textContent = '摸彩登錄';
+      document.title = (st.title || '') + '｜摸彩登錄';
+      $('astat').textContent = '目前共 ' + st.total + ' 個得獎號碼，已到第 ' + st.lastBatch + ' 梯次';
+      var h = '';
+      st.recent.forEach(function (x) {
+        h += '<tr><td class="n">' + esc(x.no) + '</td><td>第' + esc(x.batch) + '梯' +
+             (x.prize ? '<br><span class="mute">' + esc(x.prize) + '</span>' : '') + '</td>' +
+             '<td class="mute">' + esc(x.time.slice(-8, -3)) + '</td>' +
+             '<td style="text-align:right"><button data-id="' + esc(x.id) + '" data-no="' + esc(x.no) + '">刪除</button></td></tr>';
+      });
+      $('rec').innerHTML = h || '<tr><td class="mute">尚無資料</td></tr>';
+      if (!qrDone && window.QRCode) { new QRCode($('qr'), { text: GUEST_URL, width: 240, height: 240 }); qrDone = true; }
+      $('qurl').textContent = GUEST_URL;
+    }
+    function renderPend() {
+      var h = '';
+      pend.forEach(function (n, i) { h += '<span class="chip">' + esc(n) + '<button data-i="' + i + '" aria-label="移除">×</button></span>'; });
+      $('pend').innerHTML = h;
+      $('send').disabled = !pend.length;
+      $('send').textContent = pend.length ? '送出並公布（' + pend.length + ' 筆）' : '送出並公布';
+      store('s', 'pend', JSON.stringify(pend));
+    }
+    function login() {
+      PIN = $('pin').value.trim(); $('lerr').textContent = ''; $('lg').disabled = true;
+      apiPost({ action: 'login', pin: PIN }).then(function (st) {
+        store('s', 'pin', PIN);
+        $('login').classList.add('hide'); $('main').classList.remove('hide');
+        $('batch').value = st.nextBatch; show(st); $('no').focus();
+      }).catch(function (e) { $('lerr').textContent = e.message; })
+        .then(function () { $('lg').disabled = false; });
+    }
+    function addNo() {
+      var v = $('no').value; if (!v.trim()) return;
+      var skip = [];
+      half(v).split(/[\s,，、;；。\/]+/).filter(Boolean).forEach(function (p) {
+        var k = key(p);
+        if (pend.some(function (x) { return key(x) === k; })) skip.push(p); else pend.push(p);
+      });
+      if (skip.length) toast('已在清單中：' + skip.join('、'));
+      $('no').value = ''; renderPend(); $('no').focus();
+    }
+    function send() {
+      if (!pend.length) return;
+      $('merr').textContent = ''; $('send').disabled = true; $('send').textContent = '送出中…';
+      store('s', 'prize', $('prize').value);
+      apiPost({ action: 'add', pin: PIN, batch: $('batch').value, prize: $('prize').value, numbers: pend })
+        .then(function (st) {
+          pend = []; renderPend(); show(st);
+          var m = '第 ' + st.batch + ' 梯次已登錄 ' + st.added.length + ' 筆';
+          if (st.dup.length) toast(m + '；重複略過：' + st.dup.join('、'), 8000); else toast(m);
+          $('batch').value = st.nextBatch;
+        })
+        .catch(function (e) { $('merr').textContent = e.message; renderPend(); });
+    }
+    $('lg').onclick = login;
+    $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+    $('addb').onclick = addNo;
+    $('no').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addNo(); } });
+    $('no').addEventListener('paste', function () { setTimeout(function () { if (/[\s,，、;；]/.test($('no').value.trim())) addNo(); }, 0); });
+    $('pend').onclick = function (e) { var i = e.target.getAttribute('data-i'); if (i !== null) { pend.splice(+i, 1); renderPend(); } };
+    $('send').onclick = send;
+    $('rec').onclick = function (e) {
+      var id = e.target.getAttribute('data-id'); if (!id) return;
+      if (!confirm('確定刪除號碼 ' + e.target.getAttribute('data-no') + '？')) return;
+      e.target.disabled = true;
+      apiPost({ action: 'delete', pin: PIN, id: id }).then(function (st) { show(st); toast('已刪除'); })
+        .catch(function (err) { $('merr').textContent = err.message; e.target.disabled = false; });
+    };
+    try { pend = JSON.parse(store('s', 'pend') || '[]') || []; } catch (e) { pend = []; }
+    renderPend();
+    $('prize').value = store('s', 'prize') || '';
+    var sp = store('s', 'pin'); if (sp) { $('pin').value = sp; login(); }
+  }
+
+  if (ADMIN) admin(); else guest();
+})();
+</script>
+</body>
+</html>
